@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NSE Intraday Screener</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--text:#e8eefb;--muted:#94a3b8;--line:#26344e;--green:#25c685;--red:#ff687d;--amber:#f4bd55;--blue:#78aaff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#101a2b);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,Arial}
+.wrap{max-width:1440px;margin:auto;padding:26px 22px 50px}.top{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#3979ed,#21c995);display:grid;place-items:center;font-weight:900;font-size:20px}
+h1{font-size:23px;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);margin-top:3px}.actions{display:flex;gap:10px;align-items:center}
+button,select{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel2);color:var(--text);font:inherit}
+button{cursor:pointer;background:#2868d9;border-color:#2868d9;font-weight:650}button:disabled{opacity:.6;cursor:wait}
+.pagination{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.pagination button{background:var(--panel2);border-color:var(--line);padding:8px 11px}.pagination button:disabled{cursor:not-allowed}.pagination .current{background:#2868d9;border-color:#2868d9}
+.status{color:var(--muted);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:25px 0 18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}.card small{color:var(--muted)}.num{font-size:26px;font-weight:750;margin-top:5px}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+.rules{background:#111b2e;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:17px;color:#c7d3e7}.rules strong{color:#fff}.rulegrid{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:15px 0}.toolbar input{background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;min-width:220px}
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:right;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#151f33;padding:13px 12px}td{text-align:right;padding:13px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tbody tr:hover{background:#18243a}.sym{font-weight:700}.pill{display:inline-block;padding:4px 8px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.03em}.buy{background:#123c32;color:#5de2ae}.sell{background:#451f2b;color:#ff8797}.wait{background:#302b1d;color:#f5cd77}.err{background:#252e40;color:#9caec8}
+.reason{max-width:340px;white-space:normal;text-align:left;color:var(--muted);font-size:11px}.empty{text-align:center;padding:35px;color:var(--muted)}
+.footer{margin-top:14px;color:var(--muted);font-size:11px}.footnote{border-left:3px solid var(--amber);padding:9px 12px;background:#211f1a;color:#d8c9a5;border-radius:5px;margin-top:15px;font-size:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.tablebox{overflow:auto}}
+@media(max-width:520px){.wrap{padding:18px 12px}.cards{gap:8px}.card{padding:12px}.num{font-size:22px}h1{font-size:19px}}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="brand"><div class="logo">₹</div><div><h1>NSE Intraday Screener</h1><div class="sub">Yahoo Finance · 5-minute candles · Technical condition scanner</div></div></div>
+<div class="actions"><span class="status" id="updated">Not scanned yet</span><button id="scanBtn" onclick="loadData(currentPage,true)">↻ Scan this page</button></div></header>
+<section class="cards">
+<div class="card"><small>Stocks scanned (this page)</small><div class="num" id="total">—</div></div>
+<div class="card"><small>BUY candidates</small><div class="num green" id="buys">—</div></div>
+<div class="card"><small>SELL candidates</small><div class="num red" id="sells">—</div></div>
+<div class="card"><small>NO TRADE</small><div class="num amber" id="waits">—</div></div>
+</section>
+<section class="rules"><strong>Signal rules</strong><div class="rulegrid">
+<span>BUY: Price &gt; VWAP</span><span>EMA 9 &gt; EMA 20</span><span>RSI ≥ 55</span><span>Price &gt; Previous Day High</span><span>Volume ≥ 1.3× average</span>
+<span>SELL: reverse trend</span><span>RSI ≤ 45</span><span>Price &lt; Previous Day Low</span><span>Target = 2R</span>
+</div></section>
+<div class="toolbar"><input id="search" placeholder="Search symbol..." oninput="render()"><select id="filter" onchange="render()"><option value="ALL">All signals</option><option>BUY CANDIDATE</option><option>SELL CANDIDATE</option><option>NO TRADE</option><option>DATA ERROR</option></select><span class="status" id="duration"></span></div>
+<div class="pagination"><button id="prevPage" onclick="loadData(currentPage-1)" disabled>← Previous</button><span id="pageNumbers"></span><button id="nextPage" onclick="loadData(currentPage+1)" disabled>Next →</button><span class="status" id="pageInfo">Loading pages…</span></div>
+<div class="tablebox"><table><thead><tr><th>Symbol</th><th>Signal</th><th>Price ₹</th><th>VWAP</th><th>EMA 9</th><th>EMA 20</th><th>RSI</th><th>Vol ×</th><th>Prev High</th><th>Prev Low</th><th>Entry</th><th>Stop Loss</th><th>Target (2R)</th><th>Why</th></tr></thead><tbody id="rows"><tr><td colspan="14" class="empty">Click “Scan stocks” to fetch Yahoo Finance data.</td></tr></tbody></table></div>
+<div class="footnote">Research / educational screener only — not a buy or sell recommendation. Yahoo Finance data can be delayed, incomplete or rate-limited. Confirm live prices, liquidity, order book and execution with your broker. Stop-loss and target are indicative calculations, not guaranteed fills.</div>
+<div class="footer" id="universe">Universe: up to 500 NSE EQ-series symbols · Data interval: 5 minutes · Run locally on your computer · Not affiliated with Yahoo Finance.</div>
+</div>
+<script>
+let allRows=[],currentPage=1,pageCount=1;
+const fmt=v=>v==null?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+function badge(s){if(s==='BUY CANDIDATE')return '<span class="pill buy">BUY</span>';if(s==='SELL CANDIDATE')return '<span class="pill sell">SELL</span>';if(s==='NO TRADE')return '<span class="pill wait">NO TRADE</span>';return '<span class="pill err">'+s+'</span>'}
+function renderPages(){
+ document.getElementById('pageNumbers').innerHTML=Array.from({length:pageCount},(_,i)=>i+1).map(page=>'<button class="'+(page===currentPage?'current':'')+'" onclick="loadData('+page+')" '+(page===currentPage?'disabled':'')+'>'+page+'</button>').join('');
+}
+function render(){
+ const q=document.getElementById('search').value.toUpperCase(), f=document.getElementById('filter').value;
+ const rows=allRows.filter(x=>(x.symbol||'').includes(q)&&(f==='ALL'||x.signal===f));
+ document.getElementById('rows').innerHTML=rows.length?rows.map(x=>`<tr>
+ <td class="sym">${x.symbol}</td><td>${badge(x.signal)}</td><td>${fmt(x.price)}</td><td>${fmt(x.vwap)}</td><td>${fmt(x.ema9)}</td><td>${fmt(x.ema20)}</td><td>${fmt(x.rsi)}</td><td>${x.volume_ratio==null?'—':fmt(x.volume_ratio)+'×'}</td><td>${fmt(x.prev_high)}</td><td>${fmt(x.prev_low)}</td><td>${fmt(x.entry)}</td><td>${fmt(x.stop_loss)}</td><td>${fmt(x.target)}</td><td class="reason">${x.reason||''}</td></tr>`).join(''):'<tr><td colspan="14" class="empty">No matching stocks.</td></tr>';
+}
+async function loadData(page=currentPage,force=false){
+ const btn=document.getElementById('scanBtn');btn.disabled=true;btn.textContent='Scanning…';
+ document.getElementById('prevPage').disabled=true;document.getElementById('nextPage').disabled=true;
+ document.getElementById('pageNumbers').querySelectorAll('button').forEach(button=>button.disabled=true);
+ document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Fetching 5-minute candles from Yahoo Finance. This can take a minute…</td></tr>';
+ try{
+  const r=await fetch('/api/scan?page='+page+(force?'&force=1':''));if(!r.ok)throw new Error('Server returned '+r.status);
+  const d=await r.json();allRows=d.results||[];
+  currentPage=d.page;pageCount=d.page_count;
+  document.getElementById('total').textContent=d.count;
+  document.getElementById('buys').textContent=allRows.filter(x=>x.signal==='BUY CANDIDATE').length;
+  document.getElementById('sells').textContent=allRows.filter(x=>x.signal==='SELL CANDIDATE').length;
+  document.getElementById('waits').textContent=allRows.filter(x=>x.signal==='NO TRADE').length;
+  document.getElementById('updated').textContent='Updated: '+d.updated;
+  document.getElementById('duration').textContent=(d.cached?'Cached':'Scan took '+d.duration+'s');
+  document.getElementById('pageInfo').textContent='Page '+d.page+' of '+d.page_count+' · Stocks '+((d.page-1)*d.page_size+1)+'–'+((d.page-1)*d.page_size+d.count)+' of '+d.total_stocks;
+  document.getElementById('prevPage').disabled=d.page<=1;
+  document.getElementById('nextPage').disabled=d.page>=d.page_count;
+  renderPages();
+  document.getElementById('universe').textContent='Universe: '+d.total_stocks+' NSE EQ-series symbols · '+d.universe_source+' · 50 stocks per page · 5-minute data · Not affiliated with Yahoo Finance.';
+  render();
+ }catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Could not load data: '+e.message+'. Check internet connection and restart the app.</td></tr>'}
+ finally{btn.disabled=false;btn.textContent='↻ Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount;renderPages()}
+}
+window.addEventListener('load',()=>loadData(1));
+</script></body></html>
