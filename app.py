@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 import time
+from urllib.parse import quote as url_quote
 
 app = Flask(__name__)
 
@@ -95,11 +96,78 @@ def fetch_market_quote(instrument):
         "change_percent": None,
         "as_of": None,
         "error": None,
+        "series": [],
     }
     try:
-        history = yf.Ticker(instrument["symbol"]).history(
-            period="5d", interval="1d", auto_adjust=False, prepost=False, timeout=15
+        chart_url = (
+            "https://query1.finance.yahoo.com/v8/finance/chart/"
+            f"{url_quote(instrument['symbol'], safe='')}"
+            "?range=5d&interval=5m"
         )
+        response = requests.get(
+            chart_url,
+            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        chart = response.json()["chart"]["result"][0]
+        meta = chart.get("meta") or {}
+        timestamps = chart.get("timestamp") or []
+        closes = (chart.get("indicators", {}).get("quote", [{}])[0].get("close") or [])
+        valid = [
+            (timestamp, float(close))
+            for timestamp, close in zip(timestamps, closes)
+            if timestamp is not None and close is not None and np.isfinite(close)
+        ]
+        if not valid:
+            raise ValueError("Yahoo chart returned no recent intraday candles")
+
+        latest_timestamp, price = valid[-1]
+        previous_close = next(
+            (meta.get(key) for key in ("chartPreviousClose", "previousClose", "regularMarketPreviousClose")
+             if meta.get(key) is not None),
+            None,
+        )
+        previous_close = float(previous_close) if previous_close is not None else None
+        change = price - previous_close if previous_close is not None else None
+        change_percent = change / previous_close * 100 if previous_close else None
+        timezone_name = meta.get("exchangeTimezoneName") or "Asia/Kolkata"
+        try:
+            timestamp_zone = ZoneInfo(timezone_name)
+        except Exception:
+            timestamp_zone = ZoneInfo("Asia/Kolkata")
+        quote["price"] = clean_num(price)
+        quote["change"] = clean_num(change)
+        quote["change_percent"] = clean_num(change_percent)
+        quote["as_of"] = datetime.fromtimestamp(latest_timestamp, timestamp_zone).strftime("%d %b %Y, %H:%M")
+        quote["delay_note"] = "Intraday/delayed 5-minute candle"
+        quote["source"] = "Yahoo chart"
+        quote["series"] = [
+            {"time": int(timestamp), "close": clean_num(close)}
+            for timestamp, close in valid[-60:]
+            if clean_num(close) is not None
+        ]
+        return quote
+    except Exception:
+        pass
+
+    try:
+        ticker = yf.Ticker(instrument["symbol"])
+        intraday = ticker.history(
+            period="5d", interval="5m", auto_adjust=False, prepost=False, timeout=15
+        )
+        daily = ticker.history(
+            period="10d", interval="1d", auto_adjust=False, prepost=False, timeout=15
+        )
+        history = intraday
+        intraday_available = (
+            intraday is not None
+            and not intraday.empty
+            and "Close" in intraday
+            and not intraday["Close"].dropna().empty
+        )
+        if not intraday_available:
+            history = daily
         if history is None or history.empty or "Close" not in history:
             raise ValueError("Yahoo Finance returned no recent quote")
 
@@ -108,13 +176,28 @@ def fetch_market_quote(instrument):
             raise ValueError("Yahoo Finance returned no recent closing price")
 
         price = float(closes.iloc[-1])
-        previous_close = float(closes.iloc[-2]) if len(closes) > 1 else None
+        if intraday_available and daily is not None and not daily.empty and "Close" in daily:
+            daily_closes = daily["Close"].dropna()
+            previous_close = float(daily_closes.iloc[-2]) if len(daily_closes) > 1 else (
+                float(daily_closes.iloc[-1]) if not daily_closes.empty else None
+            )
+        else:
+            previous_close = float(closes.iloc[-2]) if len(closes) > 1 else None
         change = price - previous_close if previous_close is not None else None
         change_percent = change / previous_close * 100 if previous_close else None
         quote["price"] = clean_num(price)
         quote["change"] = clean_num(change)
         quote["change_percent"] = clean_num(change_percent)
-        quote["as_of"] = history.index[-1].strftime("%d %b %Y")
+        quote["as_of"] = history.index[-1].strftime(
+            "%d %b %Y, %H:%M" if intraday_available else "%d %b %Y"
+        )
+        quote["delay_note"] = "Delayed 5-minute quote" if intraday_available else "Latest available daily candle"
+        quote["source"] = "Yahoo Finance"
+        quote["series"] = [
+            {"time": int(timestamp.timestamp()), "close": clean_num(float(close))}
+            for timestamp, close in zip(history.index[-60:], closes.iloc[-60:])
+            if np.isfinite(float(close))
+        ]
     except Exception as exc:
         quote["error"] = str(exc)[:150]
     return quote
@@ -241,7 +324,7 @@ def markets():
             payload["cached"] = True
             return jsonify(payload)
 
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=2) as pool:
             quotes = list(pool.map(fetch_market_quote, MARKET_INSTRUMENTS))
 
         updated = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M:%S %p IST")
@@ -250,10 +333,10 @@ def markets():
             "cached": False,
             "source": "Yahoo Finance",
             "quotes": quotes,
-            "note": "Quotes may be delayed; the data date shows the latest available daily candle.",
+            "note": "Quotes may be delayed; each card shows the latest available intraday or daily timestamp.",
         }
         MARKET_CACHE["payload"] = payload
-        MARKET_CACHE["expires"] = time.time() + 60
+        MARKET_CACHE["expires"] = time.time() + 30
         return jsonify(payload)
 
 @app.route("/api/scan")

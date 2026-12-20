@@ -15,6 +15,8 @@ Commodity futures quotes are shown in USD per barrel or troy ounce. Yahoo Financ
 
 ## Releases
 
+- **v5.0.0** — Added updating line charts beneath each index and commodity card, plus chart-series data in the market API.
+- **v4.0.0** — Direct Yahoo intraday chart requests for indices and commodities, 30-second market refresh, and explicit provider timestamps/delay labels.
 - **v3.1.0** — Changed scans to 10 stocks per page and simplified pagination to Previous/Next buttons.
 - **v3.0.0** — Replaced the signal checklist with a cached, auto-refreshing indices and commodities market watch.
 - **v2.0.0** — Modern responsive dashboard, improved mobile layout, and accessible controls.

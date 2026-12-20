@@ -181,6 +181,9 @@ h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.15px; line
 .market-unavailable { margin: 16px 0 8px; color: var(--amber); font-size: 13px; font-weight: 650; }
 .market-error { overflow: hidden; color: #8392a8; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .market-loading { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 14px; padding: 22px; color: var(--muted); font-size: 12px; text-align: center; }
+.market-chart { height: 78px; margin-top: 13px; overflow: hidden; border-radius: 9px; background: rgba(7,13,27,.38); }
+.market-chart svg { display: block; width: 100%; height: 78px; }
+.market-chart-empty { display: grid; height: 78px; place-items: center; color: #718199; font-size: 10px; }
 .results-panel {
   overflow: hidden;
   border: 1px solid var(--line);
@@ -394,8 +397,8 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
     <div class="market-heading">
       <div>
         <p class="eyebrow">MARKET WATCH</p>
-        <h2 class="market-title" id="markets-title">Indices &amp; commodities</h2>
-        <p class="market-caption">Latest available quotes · Yahoo Finance updates may be delayed</p>
+        <h2 class="market-title" id="markets-title">Indices &amp; commodities · v5</h2>
+        <p class="market-caption">Intraday line charts · 30-second refresh · Yahoo data may be delayed</p>
       </div>
       <div class="market-actions">
         <span class="market-updated" id="marketUpdated" aria-live="polite">Loading market quotes…</span>
@@ -485,11 +488,26 @@ function renderMarketCards(quotes){
   const change=quote.change==null?'':(quote.change>0?'+':'')+marketFmt.format(quote.change);
   const percent=quote.change_percent==null?'':(quote.change_percent>0?'+':'')+marketFmt.format(quote.change_percent)+'%';
   const move=change&&percent?change+' ('+percent+')':'Change unavailable';
-  const details=quote.error?'<span class="market-error">'+escapeHtml(quote.error)+'</span>':quote.as_of?'Data date · '+escapeHtml(quote.as_of):'Latest available quote';
+  const details=quote.error?'<span class="market-error">'+escapeHtml(quote.error)+'</span>':quote.as_of?(escapeHtml(quote.delay_note||'Latest available quote')+' · '+escapeHtml(quote.as_of)):'Latest available quote';
+  const chart=renderMarketSparkline(quote);
   return '<article class="market-card"><div class="market-card-top"><div><h3 class="market-name">'+escapeHtml(quote.name)+'</h3><span class="market-ticker">'+escapeHtml(quote.symbol)+'</span></div></div>'+
    (hasPrice?'<div class="market-price-row"><div><span class="market-price">'+marketFmt.format(quote.price)+'</span><span class="market-unit">'+escapeHtml(quote.unit)+'</span></div><span class="market-change '+direction+'">'+move+'</span></div>':'<div class="market-unavailable">Quote unavailable</div>')+
+   chart+
    '<p class="market-date">'+details+'</p></article>';
  }).join('');
+}
+function renderMarketSparkline(quote){
+ const points=(quote.series||[]).map(point=>Number(point.close)).filter(Number.isFinite);
+ if(points.length<2)return '<div class="market-chart"><div class="market-chart-empty">Chart unavailable</div></div>';
+ const width=320,height=78,pad=5;
+ const min=Math.min(...points),max=Math.max(...points),range=max-min||1;
+ const coords=points.map((value,index)=>{
+  const x=pad+(index/(points.length-1))*(width-pad*2);
+  const y=height-pad-((value-min)/range)*(height-pad*2);
+  return x.toFixed(1)+','+y.toFixed(1);
+ }).join(' ');
+ const color=(quote.change_percent||0)>=0?'#25c685':'#ff687d';
+ return '<div class="market-chart"><svg viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none" role="img" aria-label="'+escapeHtml(quote.name)+' recent price line chart"><polyline fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+coords+'"/></svg></div>';
 }
 async function loadMarkets(force=false){
  const btn=document.getElementById('marketRefreshBtn');
@@ -542,7 +560,7 @@ async function loadData(page=currentPage,force=false){
  }catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Could not load data: '+escapeHtml(e.message)+'. Check your internet connection and restart the app.</td></tr>'}
  finally{btn.disabled=false;btn.innerHTML='↻&nbsp; Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount}
 }
-window.addEventListener('load',()=>{loadData(1);loadMarkets();window.setInterval(()=>loadMarkets(),60000)});
+window.addEventListener('load',()=>{loadData(1);loadMarkets();window.setInterval(()=>loadMarkets(),30000)});
 </script>
 </body>
 </html>
