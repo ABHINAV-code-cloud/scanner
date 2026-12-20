@@ -23,7 +23,7 @@ import requests
 
 NSE_EQUITY_CSV = "https://archives.nseindia.com/content/equities/EQUITY_L.csv"
 MAX_STOCKS = 500
-PAGE_SIZE = 50
+PAGE_SIZE = 10
 
 def load_nse_universe():
     try:

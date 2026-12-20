@@ -5,7 +5,7 @@ A locally run Flask app that scans up to 500 NSE equity symbols using Yahoo Fina
 ## Features
 
 - Up to 500 NSE EQ-series symbols, loaded from the official NSE equity list.
-- Ten pages of 50 stocks when the full 500-symbol list is available.
+- Up to 50 pages of 10 stocks when the full 500-symbol list is available.
 - Page-by-page scans, with separate five-minute result caching per page.
 - BUY, SELL, NO TRADE, and data-error signals with indicator values.
 - Responsive dashboard with stock signal summaries, search, filters, and accessible page navigation.
@@ -15,6 +15,7 @@ Commodity futures quotes are shown in USD per barrel or troy ounce. Yahoo Financ
 
 ## Releases
 
+- **v3.1.0** — Changed scans to 10 stocks per page and simplified pagination to Previous/Next buttons.
 - **v3.0.0** — Replaced the signal checklist with a cached, auto-refreshing indices and commodities market watch.
 - **v2.0.0** — Modern responsive dashboard, improved mobile layout, and accessible controls.
 - **v1.0.0** — Initial 500-stock screener with 50-stock pagination.
@@ -32,7 +33,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in a browser. Use the page buttons to scan each group of 50; use **Scan this page** to refresh the current page.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in a browser. Use **Previous** and **Next** to scan groups of 10; use **Scan this page** to refresh the current page.
 
 ## Data and risk notice
 

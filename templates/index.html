@@ -276,28 +276,12 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 .pagination {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 7px;
   padding: 15px 18px;
   border-top: 1px solid var(--line);
 }
 .pagination .button { min-height: 34px; padding: 6px 11px; font-size: 11px; }
-.page-numbers { display: flex; flex-wrap: wrap; gap: 5px; }
-.page-button {
-  min-width: 33px;
-  min-height: 33px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: #aab8cc;
-  font-size: 11px;
-  cursor: pointer;
-}
-.page-button:hover:not(:disabled) { border-color: var(--line); background: var(--surface-raised); }
-.page-button.current { border-color: rgba(110,168,254,.28); background: rgba(52,120,237,.2); color: #b7d2ff; font-weight: 760; }
-.page-button:disabled { cursor: default; }
-.page-info { margin-left: 9px; color: var(--muted); font-size: 11px; }
 .disclaimer {
   display: flex;
   align-items: flex-start;
@@ -352,7 +336,6 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
   .toolbar select { flex: 1; }
   .duration { width: 100%; margin: 0; text-align: left; }
   .pagination { gap: 5px; padding: 13px 10px; }
-  .page-info { width: 100%; margin: 5px 0 0; text-align: center; }
   .footer { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -380,7 +363,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
     <div>
       <p class="eyebrow">NSE · Intraday signals</p>
       <h1 id="page-title">Market at a glance</h1>
-      <p class="hero-copy">Technical signals across 500 NSE equities, split into quick 50-stock pages.</p>
+      <p class="hero-copy">Technical signals across 500 NSE equities, split into quick 10-stock pages.</p>
     </div>
     <div class="scan-meta">
       <strong id="updated">Not scanned yet</strong>
@@ -470,16 +453,14 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
           </tr>
         </thead>
         <tbody id="rows" aria-live="polite">
-          <tr><td colspan="14" class="empty">Loading the first 50 stocks…</td></tr>
+          <tr><td colspan="14" class="empty">Loading the first 10 stocks…</td></tr>
         </tbody>
       </table>
     </div>
 
     <nav class="pagination" aria-label="Stock scan pages">
       <button class="button" id="prevPage" onclick="loadData(currentPage-1)" disabled>← Previous</button>
-      <span class="page-numbers" id="pageNumbers"></span>
       <button class="button" id="nextPage" onclick="loadData(currentPage+1)" disabled>Next →</button>
-      <span class="page-info" id="pageInfo">Loading pages…</span>
     </nav>
   </section>
 
@@ -488,7 +469,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
     <span>For research and education only — not investment advice or a buy/sell recommendation. Yahoo Finance data can be delayed, incomplete, or rate-limited. Verify live prices and execution with your broker; stop-loss and target calculations are indicative, not guaranteed.</span>
   </aside>
   <footer class="footer">
-    <span id="universe">Universe: up to 500 NSE EQ-series symbols · 50 stocks per page</span>
+    <span id="universe">Universe: up to 500 NSE EQ-series symbols · 10 stocks per page</span>
     <span>Not affiliated with Yahoo Finance</span>
   </footer>
 </main>
@@ -534,9 +515,6 @@ function badge(signal){
  const state=String(signal||'');
  return '<span class="pill '+(classes[state]||'err')+'">'+escapeHtml(label[state]||state)+'</span>';
 }
-function renderPages(){
- document.getElementById('pageNumbers').innerHTML=Array.from({length:pageCount},(_,i)=>i+1).map(page=>'<button class="page-button '+(page===currentPage?'current':'')+'" aria-label="Go to page '+page+'" '+(page===currentPage?'aria-current="page" disabled':'')+' onclick="loadData('+page+')">'+page+'</button>').join('');
-}
 function render(){
  const q=document.getElementById('search').value.toUpperCase(),f=document.getElementById('filter').value;
  const rows=allRows.filter(x=>(x.symbol||'').includes(q)&&(f==='ALL'||x.signal===f));
@@ -546,8 +524,7 @@ function render(){
 async function loadData(page=currentPage,force=false){
  const btn=document.getElementById('scanBtn');btn.disabled=true;btn.textContent='Scanning…';
  document.getElementById('prevPage').disabled=true;document.getElementById('nextPage').disabled=true;
- document.getElementById('pageNumbers').querySelectorAll('button').forEach(button=>button.disabled=true);
- document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Fetching 5-minute candles for this page…</td></tr>';
+ document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Fetching 5-minute candles for these stocks…</td></tr>';
  try{
   const r=await fetch('/api/scan?page='+page+(force?'&force=1':''));if(!r.ok)throw new Error('Server returned '+r.status);
   const d=await r.json();allRows=d.results||[];
@@ -558,14 +535,12 @@ async function loadData(page=currentPage,force=false){
   document.getElementById('waits').textContent=allRows.filter(x=>x.signal==='NO TRADE').length;
   document.getElementById('updated').textContent='Updated '+d.updated;
   document.getElementById('duration').textContent=d.cached?'Cached':'Scan took '+d.duration+'s';
-  document.getElementById('pageInfo').textContent='Page '+d.page+' of '+d.page_count+' · Stocks '+((d.page-1)*d.page_size+1)+'–'+((d.page-1)*d.page_size+d.count)+' of '+d.total_stocks;
   document.getElementById('prevPage').disabled=d.page<=1;
   document.getElementById('nextPage').disabled=d.page>=d.page_count;
-  renderPages();
-  document.getElementById('universe').textContent='Universe: '+d.total_stocks+' NSE EQ-series symbols · '+d.universe_source+' · 50 stocks per page';
+  document.getElementById('universe').textContent='Universe: '+d.total_stocks+' NSE EQ-series symbols · '+d.universe_source+' · '+d.page_size+' stocks per page';
   render();
  }catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Could not load data: '+escapeHtml(e.message)+'. Check your internet connection and restart the app.</td></tr>'}
- finally{btn.disabled=false;btn.innerHTML='↻&nbsp; Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount;renderPages()}
+ finally{btn.disabled=false;btn.innerHTML='↻&nbsp; Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount}
 }
 window.addEventListener('load',()=>{loadData(1);loadMarkets();window.setInterval(()=>loadMarkets(),60000)});
 </script>
