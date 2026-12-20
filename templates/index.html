@@ -1,65 +1,516 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f1d">
 <title>NSE Intraday Screener</title>
 <style>
-:root{--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--text:#e8eefb;--muted:#94a3b8;--line:#26344e;--green:#25c685;--red:#ff687d;--amber:#f4bd55;--blue:#78aaff}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#101a2b);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,Arial}
-.wrap{max-width:1440px;margin:auto;padding:26px 22px 50px}.top{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
-.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#3979ed,#21c995);display:grid;place-items:center;font-weight:900;font-size:20px}
-h1{font-size:23px;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);margin-top:3px}.actions{display:flex;gap:10px;align-items:center}
-button,select{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel2);color:var(--text);font:inherit}
-button{cursor:pointer;background:#2868d9;border-color:#2868d9;font-weight:650}button:disabled{opacity:.6;cursor:wait}
-.pagination{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.pagination button{background:var(--panel2);border-color:var(--line);padding:8px 11px}.pagination button:disabled{cursor:not-allowed}.pagination .current{background:#2868d9;border-color:#2868d9}
-.status{color:var(--muted);font-size:12px}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:25px 0 18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}.card small{color:var(--muted)}.num{font-size:26px;font-weight:750;margin-top:5px}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
-.rules{background:#111b2e;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:17px;color:#c7d3e7}.rules strong{color:#fff}.rulegrid{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:var(--muted)}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:15px 0}.toolbar input{background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;min-width:220px}
-.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:right;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#151f33;padding:13px 12px}td{text-align:right;padding:13px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-tbody tr:hover{background:#18243a}.sym{font-weight:700}.pill{display:inline-block;padding:4px 8px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.03em}.buy{background:#123c32;color:#5de2ae}.sell{background:#451f2b;color:#ff8797}.wait{background:#302b1d;color:#f5cd77}.err{background:#252e40;color:#9caec8}
-.reason{max-width:340px;white-space:normal;text-align:left;color:var(--muted);font-size:11px}.empty{text-align:center;padding:35px;color:var(--muted)}
-.footer{margin-top:14px;color:var(--muted);font-size:11px}.footnote{border-left:3px solid var(--amber);padding:9px 12px;background:#211f1a;color:#d8c9a5;border-radius:5px;margin-top:15px;font-size:12px}
-@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.tablebox{overflow:auto}}
-@media(max-width:520px){.wrap{padding:18px 12px}.cards{gap:8px}.card{padding:12px}.num{font-size:22px}h1{font-size:19px}}
-</style></head>
-<body><div class="wrap">
-<header class="top"><div class="brand"><div class="logo">₹</div><div><h1>NSE Intraday Screener</h1><div class="sub">Yahoo Finance · 5-minute candles · Technical condition scanner</div></div></div>
-<div class="actions"><span class="status" id="updated">Not scanned yet</span><button id="scanBtn" onclick="loadData(currentPage,true)">↻ Scan this page</button></div></header>
-<section class="cards">
-<div class="card"><small>Stocks scanned (this page)</small><div class="num" id="total">—</div></div>
-<div class="card"><small>BUY candidates</small><div class="num green" id="buys">—</div></div>
-<div class="card"><small>SELL candidates</small><div class="num red" id="sells">—</div></div>
-<div class="card"><small>NO TRADE</small><div class="num amber" id="waits">—</div></div>
-</section>
-<section class="rules"><strong>Signal rules</strong><div class="rulegrid">
-<span>BUY: Price &gt; VWAP</span><span>EMA 9 &gt; EMA 20</span><span>RSI ≥ 55</span><span>Price &gt; Previous Day High</span><span>Volume ≥ 1.3× average</span>
-<span>SELL: reverse trend</span><span>RSI ≤ 45</span><span>Price &lt; Previous Day Low</span><span>Target = 2R</span>
-</div></section>
-<div class="toolbar"><input id="search" placeholder="Search symbol..." oninput="render()"><select id="filter" onchange="render()"><option value="ALL">All signals</option><option>BUY CANDIDATE</option><option>SELL CANDIDATE</option><option>NO TRADE</option><option>DATA ERROR</option></select><span class="status" id="duration"></span></div>
-<div class="pagination"><button id="prevPage" onclick="loadData(currentPage-1)" disabled>← Previous</button><span id="pageNumbers"></span><button id="nextPage" onclick="loadData(currentPage+1)" disabled>Next →</button><span class="status" id="pageInfo">Loading pages…</span></div>
-<div class="tablebox"><table><thead><tr><th>Symbol</th><th>Signal</th><th>Price ₹</th><th>VWAP</th><th>EMA 9</th><th>EMA 20</th><th>RSI</th><th>Vol ×</th><th>Prev High</th><th>Prev Low</th><th>Entry</th><th>Stop Loss</th><th>Target (2R)</th><th>Why</th></tr></thead><tbody id="rows"><tr><td colspan="14" class="empty">Click “Scan stocks” to fetch Yahoo Finance data.</td></tr></tbody></table></div>
-<div class="footnote">Research / educational screener only — not a buy or sell recommendation. Yahoo Finance data can be delayed, incomplete or rate-limited. Confirm live prices, liquidity, order book and execution with your broker. Stop-loss and target are indicative calculations, not guaranteed fills.</div>
-<div class="footer" id="universe">Universe: up to 500 NSE EQ-series symbols · Data interval: 5 minutes · Run locally on your computer · Not affiliated with Yahoo Finance.</div>
-</div>
+:root {
+  color-scheme: dark;
+  --bg: #090f1d;
+  --surface: #111a2b;
+  --surface-raised: #172338;
+  --surface-soft: #0e1727;
+  --text: #edf3ff;
+  --muted: #91a0b8;
+  --line: #25334a;
+  --blue: #6ea8fe;
+  --blue-strong: #3478ed;
+  --green: #44d5a0;
+  --red: #ff7587;
+  --amber: #f2c46d;
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+body {
+  min-width: 320px;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 10% -15%, rgba(52, 120, 237, .17), transparent 38rem),
+    radial-gradient(ellipse at 100% 10%, rgba(68, 213, 160, .07), transparent 30rem),
+    var(--bg);
+  color: var(--text);
+  font: 14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+button, input, select { font: inherit; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.shell { max-width: 1440px; margin: 0 auto; padding: 28px 28px 42px; }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 30px;
+}
+.brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.brand-mark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #4989fa, #25c99a);
+  box-shadow: 0 8px 26px rgba(52,120,237,.25);
+  color: #fff;
+  font-size: 23px;
+  font-weight: 850;
+}
+.brand-name { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -.2px; }
+.brand-caption { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.market-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c1cce0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px rgba(68,213,160,.55);
+}
+.button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 15px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 680;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.button:hover:not(:disabled) { transform: translateY(-1px); border-color: #405576; background: #1d2c44; }
+.button:disabled { opacity: .48; cursor: not-allowed; }
+.button-primary {
+  border-color: var(--blue-strong);
+  background: linear-gradient(135deg, #3478ed, #2864d2);
+  box-shadow: 0 7px 20px rgba(52,120,237,.2);
+}
+.button-primary:hover:not(:disabled) { border-color: #6ea8fe; background: linear-gradient(135deg, #4788f5, #3474e5); }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 2px 0 24px; }
+.eyebrow {
+  margin: 0 0 8px;
+  color: #86b4ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.15px; line-height: 1.15; }
+.hero-copy { max-width: 660px; margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+.scan-meta { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
+.scan-meta strong { display: block; margin-bottom: 3px; color: #dce7f8; font-size: 13px; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.metric {
+  position: relative;
+  min-height: 122px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 19px 20px;
+  background: linear-gradient(145deg, rgba(23,35,56,.96), rgba(17,26,43,.96));
+  box-shadow: 0 12px 30px rgba(0,0,0,.12);
+}
+.metric::after {
+  position: absolute;
+  top: -34px;
+  right: -34px;
+  width: 100px;
+  height: 100px;
+  border: 1px solid rgba(255,255,255,.05);
+  border-radius: 50%;
+  content: "";
+}
+.metric-label { display: flex; align-items: center; gap: 8px; color: #a7b5ca; font-size: 12px; font-weight: 620; }
+.metric-mark { width: 8px; height: 8px; border-radius: 3px; background: var(--blue); }
+.metric-value { margin-top: 11px; font-size: 30px; font-weight: 760; letter-spacing: -.8px; line-height: 1; }
+.metric-green .metric-mark { background: var(--green); }
+.metric-red .metric-mark { background: var(--red); }
+.metric-amber .metric-mark { background: var(--amber); }
+.metric-green .metric-value { color: var(--green); }
+.metric-red .metric-value { color: var(--red); }
+.metric-amber .metric-value { color: var(--amber); }
+.rules {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(110,168,254,.18);
+  border-radius: 15px;
+  padding: 15px 18px;
+  background: linear-gradient(110deg, rgba(38,76,131,.2), rgba(17,26,43,.72));
+}
+.rules-icon {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(110,168,254,.2);
+  border-radius: 10px;
+  background: rgba(110,168,254,.1);
+  color: #9dc2ff;
+  font-weight: 800;
+}
+.rules-body { min-width: 0; }
+.rules-title { margin: 0; font-size: 12px; font-weight: 750; }
+.rule-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.rule {
+  border: 1px solid rgba(145,160,184,.14);
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: rgba(7,14,25,.24);
+  color: #aebbd0;
+  font-size: 11px;
+}
+.rule b { color: #e2ebf9; font-weight: 680; }
+.results-panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(17,26,43,.92);
+  box-shadow: 0 18px 48px rgba(0,0,0,.16);
+}
+.results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px 14px;
+}
+.results-title { margin: 0; font-size: 16px; font-weight: 730; letter-spacing: -.25px; }
+.results-caption { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.toolbar { display: flex; align-items: center; gap: 9px; }
+.search-wrap { position: relative; }
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  border: 1.7px solid #8797af;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.search-icon::after {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 6px;
+  height: 1.7px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: #8797af;
+  content: "";
+}
+.toolbar input, .toolbar select {
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 12px;
+}
+.toolbar input { width: 210px; padding: 0 12px 0 34px; }
+.toolbar input::placeholder { color: #73829b; }
+.toolbar select { min-width: 148px; padding: 0 30px 0 11px; cursor: pointer; }
+.toolbar select option { background: var(--surface); }
+.duration { min-width: 86px; color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
+.table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+table { width: 100%; min-width: 1120px; border-collapse: collapse; white-space: nowrap; }
+thead { background: rgba(9,15,29,.48); }
+th {
+  padding: 12px 13px;
+  color: #8191aa;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .08em;
+  text-align: right;
+  text-transform: uppercase;
+}
+td {
+  padding: 13px;
+  border-top: 1px solid rgba(37,51,74,.72);
+  color: #d0daea;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+tbody tr { transition: background .14s ease; }
+tbody tr:hover { background: rgba(110,168,254,.055); }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+.sym { color: #f2f6ff; font-weight: 730; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 9px;
+  font-weight: 820;
+  letter-spacing: .055em;
+}
+.buy { border-color: rgba(68,213,160,.18); background: rgba(68,213,160,.12); color: #63e4b1; }
+.sell { border-color: rgba(255,117,135,.19); background: rgba(255,117,135,.12); color: #ff8e9d; }
+.wait { border-color: rgba(242,196,109,.17); background: rgba(242,196,109,.1); color: #f3cf82; }
+.err { border-color: rgba(145,160,184,.15); background: rgba(145,160,184,.1); color: #aebbd0; }
+.reason { max-width: 330px; color: #93a2b9; font-size: 11px; text-align: left; white-space: normal; }
+.empty { padding: 45px 20px; color: var(--muted); text-align: center; }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--line);
+}
+.pagination .button { min-height: 34px; padding: 6px 11px; font-size: 11px; }
+.page-numbers { display: flex; flex-wrap: wrap; gap: 5px; }
+.page-button {
+  min-width: 33px;
+  min-height: 33px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #aab8cc;
+  font-size: 11px;
+  cursor: pointer;
+}
+.page-button:hover:not(:disabled) { border-color: var(--line); background: var(--surface-raised); }
+.page-button.current { border-color: rgba(110,168,254,.28); background: rgba(52,120,237,.2); color: #b7d2ff; font-weight: 760; }
+.page-button:disabled { cursor: default; }
+.page-info { margin-left: 9px; color: var(--muted); font-size: 11px; }
+.disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 17px;
+  border: 1px solid rgba(242,196,109,.16);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(242,196,109,.055);
+  color: #b9ad91;
+  font-size: 11px;
+}
+.disclaimer-mark { color: var(--amber); font-weight: 850; }
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: #72819a;
+  font-size: 10px;
+}
+@media (max-width: 850px) {
+  .shell { padding: 22px 18px 34px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { align-items: flex-start; }
+  .scan-meta { padding-top: 4px; }
+  .results-head { align-items: flex-start; flex-direction: column; }
+  .toolbar { width: 100%; }
+  .search-wrap { flex: 1; }
+  .toolbar input { width: 100%; }
+  .duration { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  .shell { padding: 16px 12px 26px; }
+  .topbar { align-items: flex-start; flex-direction: column; gap: 13px; padding-bottom: 23px; }
+  .top-actions { width: 100%; justify-content: space-between; }
+  .hero { flex-direction: column; gap: 10px; margin-bottom: 19px; }
+  .scan-meta { text-align: left; }
+  .metrics { gap: 9px; }
+  .metric { min-height: 105px; padding: 15px; border-radius: 15px; }
+  .metric-value { font-size: 27px; }
+  .rules { gap: 10px; padding: 13px; }
+  .rule-list { gap: 6px; }
+  .rule { font-size: 10px; }
+  .results-head { padding: 16px 14px 12px; }
+  .toolbar { flex-wrap: wrap; }
+  .toolbar select { flex: 1; }
+  .duration { width: 100%; margin: 0; text-align: left; }
+  .pagination { gap: 5px; padding: 13px 10px; }
+  .page-info { width: 100%; margin: 5px 0 0; text-align: center; }
+  .footer { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">₹</div>
+      <div>
+        <p class="brand-name">NSE Intraday Screener</p>
+        <p class="brand-caption">Market research dashboard</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="market-status"><span class="status-dot" aria-hidden="true"></span>Yahoo Finance · 5-minute candles</span>
+      <button class="button button-primary" id="scanBtn" onclick="loadData(currentPage,true)">↻&nbsp; Scan this page</button>
+    </div>
+  </header>
+
+  <section class="hero" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow">NSE · Intraday signals</p>
+      <h1 id="page-title">Market at a glance</h1>
+      <p class="hero-copy">Technical signals across 500 NSE equities, split into quick 50-stock pages.</p>
+    </div>
+    <div class="scan-meta">
+      <strong id="updated">Not scanned yet</strong>
+      <span>Refresh one page at a time</span>
+    </div>
+  </section>
+
+  <section class="metrics" aria-label="Current page signal summary">
+    <article class="metric">
+      <div class="metric-label"><span class="metric-mark" aria-hidden="true"></span>Stocks scanned · this page</div>
+      <div class="metric-value" id="total" aria-live="polite">—</div>
+    </article>
+    <article class="metric metric-green">
+      <div class="metric-label"><span class="metric-mark" aria-hidden="true"></span>BUY candidates</div>
+      <div class="metric-value" id="buys" aria-live="polite">—</div>
+    </article>
+    <article class="metric metric-red">
+      <div class="metric-label"><span class="metric-mark" aria-hidden="true"></span>SELL candidates</div>
+      <div class="metric-value" id="sells" aria-live="polite">—</div>
+    </article>
+    <article class="metric metric-amber">
+      <div class="metric-label"><span class="metric-mark" aria-hidden="true"></span>NO TRADE</div>
+      <div class="metric-value" id="waits" aria-live="polite">—</div>
+    </article>
+  </section>
+
+  <section class="rules" aria-labelledby="rules-title">
+    <div class="rules-icon" aria-hidden="true">ƒx</div>
+    <div class="rules-body">
+      <h2 class="rules-title" id="rules-title">Signal checklist</h2>
+      <div class="rule-list">
+        <span class="rule"><b>BUY</b> · Price &gt; VWAP</span>
+        <span class="rule">EMA 9 &gt; EMA 20</span>
+        <span class="rule">RSI ≥ 55</span>
+        <span class="rule">Price &gt; Previous Day High</span>
+        <span class="rule">Volume ≥ 1.3× average</span>
+        <span class="rule"><b>SELL</b> · Reverse trend</span>
+        <span class="rule">RSI ≤ 45</span>
+        <span class="rule">Price &lt; Previous Day Low</span>
+        <span class="rule">Target = 2R</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="results-panel" aria-labelledby="results-title">
+    <div class="results-head">
+      <div>
+        <h2 class="results-title" id="results-title">Scan results</h2>
+        <p class="results-caption">Search symbols or filter the signals on this page.</p>
+      </div>
+      <div class="toolbar">
+        <label class="search-wrap">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Search symbol..." aria-label="Search symbols" oninput="render()">
+        </label>
+        <label>
+          <select id="filter" aria-label="Filter by signal" onchange="render()">
+            <option value="ALL">All signals</option>
+            <option>BUY CANDIDATE</option>
+            <option>SELL CANDIDATE</option>
+            <option>NO TRADE</option>
+            <option>DATA ERROR</option>
+            <option>INSUFFICIENT DATA</option>
+          </select>
+        </label>
+        <span class="duration" id="duration" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Symbol</th>
+            <th scope="col">Signal</th>
+            <th scope="col">Price ₹</th>
+            <th scope="col">VWAP</th>
+            <th scope="col">EMA 9</th>
+            <th scope="col">EMA 20</th>
+            <th scope="col">RSI</th>
+            <th scope="col">Vol ×</th>
+            <th scope="col">Prev High</th>
+            <th scope="col">Prev Low</th>
+            <th scope="col">Entry</th>
+            <th scope="col">Stop Loss</th>
+            <th scope="col">Target (2R)</th>
+            <th scope="col">Why</th>
+          </tr>
+        </thead>
+        <tbody id="rows" aria-live="polite">
+          <tr><td colspan="14" class="empty">Loading the first 50 stocks…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pagination" aria-label="Stock scan pages">
+      <button class="button" id="prevPage" onclick="loadData(currentPage-1)" disabled>← Previous</button>
+      <span class="page-numbers" id="pageNumbers"></span>
+      <button class="button" id="nextPage" onclick="loadData(currentPage+1)" disabled>Next →</button>
+      <span class="page-info" id="pageInfo">Loading pages…</span>
+    </nav>
+  </section>
+
+  <aside class="disclaimer">
+    <span class="disclaimer-mark" aria-hidden="true">!</span>
+    <span>For research and education only — not investment advice or a buy/sell recommendation. Yahoo Finance data can be delayed, incomplete, or rate-limited. Verify live prices and execution with your broker; stop-loss and target calculations are indicative, not guaranteed.</span>
+  </aside>
+  <footer class="footer">
+    <span id="universe">Universe: up to 500 NSE EQ-series symbols · 50 stocks per page</span>
+    <span>Not affiliated with Yahoo Finance</span>
+  </footer>
+</main>
 <script>
 let allRows=[],currentPage=1,pageCount=1;
 const fmt=v=>v==null?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
-function badge(s){if(s==='BUY CANDIDATE')return '<span class="pill buy">BUY</span>';if(s==='SELL CANDIDATE')return '<span class="pill sell">SELL</span>';if(s==='NO TRADE')return '<span class="pill wait">NO TRADE</span>';return '<span class="pill err">'+s+'</span>'}
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+function badge(signal){
+ const classes={'BUY CANDIDATE':'buy','SELL CANDIDATE':'sell','NO TRADE':'wait'};
+ const label={'BUY CANDIDATE':'BUY','SELL CANDIDATE':'SELL','NO TRADE':'NO TRADE'};
+ const state=String(signal||'');
+ return '<span class="pill '+(classes[state]||'err')+'">'+escapeHtml(label[state]||state)+'</span>';
+}
 function renderPages(){
- document.getElementById('pageNumbers').innerHTML=Array.from({length:pageCount},(_,i)=>i+1).map(page=>'<button class="'+(page===currentPage?'current':'')+'" onclick="loadData('+page+')" '+(page===currentPage?'disabled':'')+'>'+page+'</button>').join('');
+ document.getElementById('pageNumbers').innerHTML=Array.from({length:pageCount},(_,i)=>i+1).map(page=>'<button class="page-button '+(page===currentPage?'current':'')+'" aria-label="Go to page '+page+'" '+(page===currentPage?'aria-current="page" disabled':'')+' onclick="loadData('+page+')">'+page+'</button>').join('');
 }
 function render(){
- const q=document.getElementById('search').value.toUpperCase(), f=document.getElementById('filter').value;
+ const q=document.getElementById('search').value.toUpperCase(),f=document.getElementById('filter').value;
  const rows=allRows.filter(x=>(x.symbol||'').includes(q)&&(f==='ALL'||x.signal===f));
  document.getElementById('rows').innerHTML=rows.length?rows.map(x=>`<tr>
- <td class="sym">${x.symbol}</td><td>${badge(x.signal)}</td><td>${fmt(x.price)}</td><td>${fmt(x.vwap)}</td><td>${fmt(x.ema9)}</td><td>${fmt(x.ema20)}</td><td>${fmt(x.rsi)}</td><td>${x.volume_ratio==null?'—':fmt(x.volume_ratio)+'×'}</td><td>${fmt(x.prev_high)}</td><td>${fmt(x.prev_low)}</td><td>${fmt(x.entry)}</td><td>${fmt(x.stop_loss)}</td><td>${fmt(x.target)}</td><td class="reason">${x.reason||''}</td></tr>`).join(''):'<tr><td colspan="14" class="empty">No matching stocks.</td></tr>';
+ <td class="sym">${escapeHtml(x.symbol)}</td><td>${badge(x.signal)}</td><td>${fmt(x.price)}</td><td>${fmt(x.vwap)}</td><td>${fmt(x.ema9)}</td><td>${fmt(x.ema20)}</td><td>${fmt(x.rsi)}</td><td>${x.volume_ratio==null?'—':fmt(x.volume_ratio)+'×'}</td><td>${fmt(x.prev_high)}</td><td>${fmt(x.prev_low)}</td><td>${fmt(x.entry)}</td><td>${fmt(x.stop_loss)}</td><td>${fmt(x.target)}</td><td class="reason">${escapeHtml(x.reason||'')}</td></tr>`).join(''):'<tr><td colspan="14" class="empty">No stocks match these filters.</td></tr>';
 }
 async function loadData(page=currentPage,force=false){
  const btn=document.getElementById('scanBtn');btn.disabled=true;btn.textContent='Scanning…';
  document.getElementById('prevPage').disabled=true;document.getElementById('nextPage').disabled=true;
  document.getElementById('pageNumbers').querySelectorAll('button').forEach(button=>button.disabled=true);
- document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Fetching 5-minute candles from Yahoo Finance. This can take a minute…</td></tr>';
+ document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Fetching 5-minute candles for this page…</td></tr>';
  try{
   const r=await fetch('/api/scan?page='+page+(force?'&force=1':''));if(!r.ok)throw new Error('Server returned '+r.status);
   const d=await r.json();allRows=d.results||[];
@@ -68,16 +519,18 @@ async function loadData(page=currentPage,force=false){
   document.getElementById('buys').textContent=allRows.filter(x=>x.signal==='BUY CANDIDATE').length;
   document.getElementById('sells').textContent=allRows.filter(x=>x.signal==='SELL CANDIDATE').length;
   document.getElementById('waits').textContent=allRows.filter(x=>x.signal==='NO TRADE').length;
-  document.getElementById('updated').textContent='Updated: '+d.updated;
-  document.getElementById('duration').textContent=(d.cached?'Cached':'Scan took '+d.duration+'s');
+  document.getElementById('updated').textContent='Updated '+d.updated;
+  document.getElementById('duration').textContent=d.cached?'Cached':'Scan took '+d.duration+'s';
   document.getElementById('pageInfo').textContent='Page '+d.page+' of '+d.page_count+' · Stocks '+((d.page-1)*d.page_size+1)+'–'+((d.page-1)*d.page_size+d.count)+' of '+d.total_stocks;
   document.getElementById('prevPage').disabled=d.page<=1;
   document.getElementById('nextPage').disabled=d.page>=d.page_count;
   renderPages();
-  document.getElementById('universe').textContent='Universe: '+d.total_stocks+' NSE EQ-series symbols · '+d.universe_source+' · 50 stocks per page · 5-minute data · Not affiliated with Yahoo Finance.';
+  document.getElementById('universe').textContent='Universe: '+d.total_stocks+' NSE EQ-series symbols · '+d.universe_source+' · 50 stocks per page';
   render();
- }catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Could not load data: '+e.message+'. Check internet connection and restart the app.</td></tr>'}
- finally{btn.disabled=false;btn.textContent='↻ Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount;renderPages()}
+ }catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Could not load data: '+escapeHtml(e.message)+'. Check your internet connection and restart the app.</td></tr>'}
+ finally{btn.disabled=false;btn.innerHTML='↻&nbsp; Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount;renderPages()}
 }
 window.addEventListener('load',()=>loadData(1));
-</script></body></html>
+</script>
+</body>
+</html>
