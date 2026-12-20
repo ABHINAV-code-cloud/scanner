@@ -1,6 +1,6 @@
 # NSE Intraday Screener
 
-A locally run Flask app that scans up to 500 NSE equity symbols using Yahoo Finance 5-minute and daily candles. Version 2.0 adds a refreshed, responsive market dashboard while retaining the page-by-page scanner.
+A locally run Flask app that scans up to 500 NSE equity symbols using Yahoo Finance 5-minute and daily candles. Version 3.0 replaces the signal checklist with an auto-refreshing market watch for major Indian indices and global commodities.
 
 ## Features
 
@@ -8,10 +8,14 @@ A locally run Flask app that scans up to 500 NSE equity symbols using Yahoo Fina
 - Ten pages of 50 stocks when the full 500-symbol list is available.
 - Page-by-page scans, with separate five-minute result caching per page.
 - BUY, SELL, NO TRADE, and data-error signals with indicator values.
-- Responsive dashboard with signal summaries, a signal checklist, search, filters, and accessible page navigation.
+- Responsive dashboard with stock signal summaries, search, filters, and accessible page navigation.
+- Market watch for NIFTY 50, SENSEX, BANK NIFTY, Brent crude, Gold, and Silver, refreshed every 60 seconds with a manual refresh button.
+
+Commodity futures quotes are shown in USD per barrel or troy ounce. Yahoo Finance prices may be delayed; each card shows the date of the latest available daily candle.
 
 ## Releases
 
+- **v3.0.0** — Replaced the signal checklist with a cached, auto-refreshing indices and commodities market watch.
 - **v2.0.0** — Modern responsive dashboard, improved mobile layout, and accessible controls.
 - **v1.0.0** — Initial 500-stock screener with 50-stock pagination.
 

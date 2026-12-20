@@ -5,6 +5,7 @@ import numpy as np
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
 import time
 
 app = Flask(__name__)
@@ -65,6 +66,16 @@ def load_nse_universe():
 
 STOCKS, UNIVERSE_SOURCE = load_nse_universe()
 SCAN_CACHE = {}
+MARKET_INSTRUMENTS = [
+    {"id": "nifty50", "name": "NIFTY 50", "symbol": "^NSEI", "unit": "pts"},
+    {"id": "sensex", "name": "SENSEX", "symbol": "^BSESN", "unit": "pts"},
+    {"id": "banknifty", "name": "BANK NIFTY", "symbol": "^NSEBANK", "unit": "pts"},
+    {"id": "brent", "name": "BRENT CRUDE", "symbol": "BZ=F", "unit": "USD / bbl"},
+    {"id": "gold", "name": "GOLD", "symbol": "GC=F", "unit": "USD / oz"},
+    {"id": "silver", "name": "SILVER", "symbol": "SI=F", "unit": "USD / oz"},
+]
+MARKET_CACHE = {"payload": None, "expires": 0}
+MARKET_CACHE_LOCK = Lock()
 
 def clean_num(x):
     try:
@@ -72,6 +83,41 @@ def clean_num(x):
         return round(v, 2) if np.isfinite(v) else None
     except Exception:
         return None
+
+def fetch_market_quote(instrument):
+    quote = {
+        "id": instrument["id"],
+        "name": instrument["name"],
+        "symbol": instrument["symbol"],
+        "unit": instrument["unit"],
+        "price": None,
+        "change": None,
+        "change_percent": None,
+        "as_of": None,
+        "error": None,
+    }
+    try:
+        history = yf.Ticker(instrument["symbol"]).history(
+            period="5d", interval="1d", auto_adjust=False, prepost=False, timeout=15
+        )
+        if history is None or history.empty or "Close" not in history:
+            raise ValueError("Yahoo Finance returned no recent quote")
+
+        closes = history["Close"].dropna()
+        if closes.empty:
+            raise ValueError("Yahoo Finance returned no recent closing price")
+
+        price = float(closes.iloc[-1])
+        previous_close = float(closes.iloc[-2]) if len(closes) > 1 else None
+        change = price - previous_close if previous_close is not None else None
+        change_percent = change / previous_close * 100 if previous_close else None
+        quote["price"] = clean_num(price)
+        quote["change"] = clean_num(change)
+        quote["change_percent"] = clean_num(change_percent)
+        quote["as_of"] = history.index[-1].strftime("%d %b %Y")
+    except Exception as exc:
+        quote["error"] = str(exc)[:150]
+    return quote
 
 def scan_one(symbol):
     try:
@@ -184,6 +230,31 @@ def health():
     return jsonify({"status": "ok", "stocks_loaded": len(STOCKS), "page_size": PAGE_SIZE,
                     "page_count": (len(STOCKS) + PAGE_SIZE - 1) // PAGE_SIZE,
                     "universe_source": UNIVERSE_SOURCE})
+
+@app.route("/api/markets")
+def markets():
+    force = request.args.get("refresh") == "1"
+    with MARKET_CACHE_LOCK:
+        now_epoch = time.time()
+        if not force and MARKET_CACHE["payload"] is not None and now_epoch < MARKET_CACHE["expires"]:
+            payload = dict(MARKET_CACHE["payload"])
+            payload["cached"] = True
+            return jsonify(payload)
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            quotes = list(pool.map(fetch_market_quote, MARKET_INSTRUMENTS))
+
+        updated = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M:%S %p IST")
+        payload = {
+            "updated": updated,
+            "cached": False,
+            "source": "Yahoo Finance",
+            "quotes": quotes,
+            "note": "Quotes may be delayed; the data date shows the latest available daily candle.",
+        }
+        MARKET_CACHE["payload"] = payload
+        MARKET_CACHE["expires"] = time.time() + 60
+        return jsonify(payload)
 
 @app.route("/api/scan")
 def scan():

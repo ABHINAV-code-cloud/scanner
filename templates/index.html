@@ -146,40 +146,41 @@ h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.15px; line
 .metric-green .metric-value { color: var(--green); }
 .metric-red .metric-value { color: var(--red); }
 .metric-amber .metric-value { color: var(--amber); }
-.rules {
+.market-section { margin: 0 0 24px; }
+.market-heading {
   display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  margin-bottom: 22px;
-  border: 1px solid rgba(110,168,254,.18);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 13px;
+}
+.market-title { margin: 0; font-size: 18px; font-weight: 740; letter-spacing: -.35px; }
+.market-caption { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+.market-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.market-updated { color: var(--muted); font-size: 11px; text-align: right; }
+.market-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.market-card {
+  min-width: 0;
+  border: 1px solid var(--line);
   border-radius: 15px;
-  padding: 15px 18px;
-  background: linear-gradient(110deg, rgba(38,76,131,.2), rgba(17,26,43,.72));
+  padding: 16px 17px 13px;
+  background: linear-gradient(145deg, rgba(23,35,56,.92), rgba(17,26,43,.94));
+  box-shadow: 0 10px 24px rgba(0,0,0,.1);
 }
-.rules-icon {
-  display: grid;
-  width: 31px;
-  height: 31px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid rgba(110,168,254,.2);
-  border-radius: 10px;
-  background: rgba(110,168,254,.1);
-  color: #9dc2ff;
-  font-weight: 800;
-}
-.rules-body { min-width: 0; }
-.rules-title { margin: 0; font-size: 12px; font-weight: 750; }
-.rule-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
-.rule {
-  border: 1px solid rgba(145,160,184,.14);
-  border-radius: 999px;
-  padding: 4px 9px;
-  background: rgba(7,14,25,.24);
-  color: #aebbd0;
-  font-size: 11px;
-}
-.rule b { color: #e2ebf9; font-weight: 680; }
+.market-card-top, .market-price-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.market-name { margin: 0; color: #e9f0fc; font-size: 12px; font-weight: 780; letter-spacing: .045em; }
+.market-ticker { display: block; margin-top: 2px; color: #76869f; font-size: 10px; }
+.market-price-row { align-items: baseline; margin-top: 16px; }
+.market-price { color: #f1f5fd; font-size: clamp(20px, 2vw, 25px); font-weight: 760; letter-spacing: -.6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.market-unit { margin-left: 5px; color: #8695ab; font-size: 10px; font-weight: 550; white-space: nowrap; }
+.market-change { border-radius: 8px; padding: 5px 7px; font-size: 10px; font-weight: 730; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.market-positive { background: rgba(68,213,160,.11); color: var(--green); }
+.market-negative { background: rgba(255,117,135,.11); color: var(--red); }
+.market-neutral { background: rgba(145,160,184,.1); color: #aab8cc; }
+.market-date { margin: 10px 0 0; color: #7888a1; font-size: 10px; }
+.market-unavailable { margin: 16px 0 8px; color: var(--amber); font-size: 13px; font-weight: 650; }
+.market-error { overflow: hidden; color: #8392a8; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.market-loading { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 14px; padding: 22px; color: var(--muted); font-size: 12px; text-align: center; }
 .results-panel {
   overflow: hidden;
   border: 1px solid var(--line);
@@ -321,6 +322,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 @media (max-width: 850px) {
   .shell { padding: 22px 18px 34px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { align-items: flex-start; }
   .scan-meta { padding-top: 4px; }
   .results-head { align-items: flex-start; flex-direction: column; }
@@ -336,11 +338,15 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
   .hero { flex-direction: column; gap: 10px; margin-bottom: 19px; }
   .scan-meta { text-align: left; }
   .metrics { gap: 9px; }
+  .market-heading { align-items: flex-start; flex-direction: column; }
+  .market-actions { width: 100%; justify-content: space-between; }
+  .market-grid { gap: 8px; }
+  .market-card { padding: 13px 11px 11px; }
+  .market-price-row { align-items: flex-start; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .market-price { font-size: 21px; }
+  .market-change { padding: 4px 6px; }
   .metric { min-height: 105px; padding: 15px; border-radius: 15px; }
   .metric-value { font-size: 27px; }
-  .rules { gap: 10px; padding: 13px; }
-  .rule-list { gap: 6px; }
-  .rule { font-size: 10px; }
   .results-head { padding: 16px 14px 12px; }
   .toolbar { flex-wrap: wrap; }
   .toolbar select { flex: 1; }
@@ -401,21 +407,20 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
     </article>
   </section>
 
-  <section class="rules" aria-labelledby="rules-title">
-    <div class="rules-icon" aria-hidden="true">ƒx</div>
-    <div class="rules-body">
-      <h2 class="rules-title" id="rules-title">Signal checklist</h2>
-      <div class="rule-list">
-        <span class="rule"><b>BUY</b> · Price &gt; VWAP</span>
-        <span class="rule">EMA 9 &gt; EMA 20</span>
-        <span class="rule">RSI ≥ 55</span>
-        <span class="rule">Price &gt; Previous Day High</span>
-        <span class="rule">Volume ≥ 1.3× average</span>
-        <span class="rule"><b>SELL</b> · Reverse trend</span>
-        <span class="rule">RSI ≤ 45</span>
-        <span class="rule">Price &lt; Previous Day Low</span>
-        <span class="rule">Target = 2R</span>
+  <section class="market-section" aria-labelledby="markets-title">
+    <div class="market-heading">
+      <div>
+        <p class="eyebrow">MARKET WATCH</p>
+        <h2 class="market-title" id="markets-title">Indices &amp; commodities</h2>
+        <p class="market-caption">Latest available quotes · Yahoo Finance updates may be delayed</p>
       </div>
+      <div class="market-actions">
+        <span class="market-updated" id="marketUpdated" aria-live="polite">Loading market quotes…</span>
+        <button class="button" id="marketRefreshBtn" onclick="loadMarkets(true)">↻&nbsp; Refresh markets</button>
+      </div>
+    </div>
+    <div class="market-grid" id="marketGrid" aria-live="polite">
+      <div class="market-loading">Loading NIFTY 50, SENSEX, BANK NIFTY, Brent, Gold, and Silver quotes…</div>
     </div>
   </section>
 
@@ -490,7 +495,39 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 <script>
 let allRows=[],currentPage=1,pageCount=1;
 const fmt=v=>v==null?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+const marketFmt=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+function renderMarketCards(quotes){
+ document.getElementById('marketGrid').innerHTML=quotes.map(quote=>{
+  const hasPrice=quote.price!==null&&quote.price!==undefined;
+  const direction=quote.change_percent>0?'market-positive':quote.change_percent<0?'market-negative':'market-neutral';
+  const change=quote.change==null?'':(quote.change>0?'+':'')+marketFmt.format(quote.change);
+  const percent=quote.change_percent==null?'':(quote.change_percent>0?'+':'')+marketFmt.format(quote.change_percent)+'%';
+  const move=change&&percent?change+' ('+percent+')':'Change unavailable';
+  const details=quote.error?'<span class="market-error">'+escapeHtml(quote.error)+'</span>':quote.as_of?'Data date · '+escapeHtml(quote.as_of):'Latest available quote';
+  return '<article class="market-card"><div class="market-card-top"><div><h3 class="market-name">'+escapeHtml(quote.name)+'</h3><span class="market-ticker">'+escapeHtml(quote.symbol)+'</span></div></div>'+
+   (hasPrice?'<div class="market-price-row"><div><span class="market-price">'+marketFmt.format(quote.price)+'</span><span class="market-unit">'+escapeHtml(quote.unit)+'</span></div><span class="market-change '+direction+'">'+move+'</span></div>':'<div class="market-unavailable">Quote unavailable</div>')+
+   '<p class="market-date">'+details+'</p></article>';
+ }).join('');
+}
+async function loadMarkets(force=false){
+ const btn=document.getElementById('marketRefreshBtn');
+ btn.disabled=true;btn.textContent='Updating…';
+ document.getElementById('marketUpdated').textContent='Updating quotes…';
+ try{
+  const response=await fetch('/api/markets'+(force?'?refresh=1':''));
+  if(!response.ok)throw new Error('Server returned '+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data.quotes))throw new Error('Invalid market quote response');
+  renderMarketCards(data.quotes);
+  document.getElementById('marketUpdated').textContent=(data.cached?'Cached · ':'')+'Updated '+data.updated;
+ }catch(error){
+  document.getElementById('marketGrid').innerHTML='<div class="market-loading">Market quotes could not be loaded: '+escapeHtml(error.message)+'</div>';
+  document.getElementById('marketUpdated').textContent='Market data unavailable';
+ }finally{
+  btn.disabled=false;btn.innerHTML='↻&nbsp; Refresh markets';
+ }
+}
 function badge(signal){
  const classes={'BUY CANDIDATE':'buy','SELL CANDIDATE':'sell','NO TRADE':'wait'};
  const label={'BUY CANDIDATE':'BUY','SELL CANDIDATE':'SELL','NO TRADE':'NO TRADE'};
@@ -530,7 +567,7 @@ async function loadData(page=currentPage,force=false){
  }catch(e){document.getElementById('rows').innerHTML='<tr><td colspan="14" class="empty">Could not load data: '+escapeHtml(e.message)+'. Check your internet connection and restart the app.</td></tr>'}
  finally{btn.disabled=false;btn.innerHTML='↻&nbsp; Scan this page';document.getElementById('prevPage').disabled=currentPage<=1;document.getElementById('nextPage').disabled=currentPage>=pageCount;renderPages()}
 }
-window.addEventListener('load',()=>loadData(1));
+window.addEventListener('load',()=>{loadData(1);loadMarkets();window.setInterval(()=>loadMarkets(),60000)});
 </script>
 </body>
 </html>
